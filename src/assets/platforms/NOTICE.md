@@ -6,7 +6,7 @@ Brand names and logos remain the property of their respective owners.
 
 ## Sources
 
-- 33 logos: **Dan Patrick's console logo set**, via the
+- 34 logos: **Dan Patrick's console logo set**, via the
   [PRO100BYTE/console-logos mirror](https://github.com/PRO100BYTE/console-logos),
   pinned to commit `1de47931607ddf83cbc982d776b68e6cc3864ad7`.
   The mirror's MIT license is preserved in `LICENSE.console-logos`; its README

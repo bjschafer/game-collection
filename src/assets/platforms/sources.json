@@ -164,6 +164,11 @@
     "credit": "Dan Patrick; PRO100BYTE/console-logos mirror",
     "sha256": "831d162fd102bc4033e48f27bcdbe3fb88d90fc14dad580e12feef2c4fc13b3b"
   },
+  "virtualboy.svg": {
+    "url": "https://raw.githubusercontent.com/PRO100BYTE/console-logos/1de47931607ddf83cbc982d776b68e6cc3864ad7/SVGs%20%28vector%29%20%28Full%20Set%29%20v2.1/Dark%20-%20Color/Consoles/Nintendo%20Virtual%20Boy-04.svg",
+    "credit": "Dan Patrick; PRO100BYTE/console-logos mirror",
+    "sha256": "a7b74d02b69047a55d81190eea97aa4703b20b027c6e40bc9c2518c5b3b26add"
+  },
   "switch2.svg": {
     "url": "https://upload.wikimedia.org/wikipedia/commons/a/a8/Nintendo_Switch_2_logo_transparent_black.svg",
     "credit": "Nintendo; Wikimedia Commons (PD-textlogo)",

@@ -28,6 +28,7 @@ export const VGPC_PLATFORM_SLUGS: Record<number, string> = {
   38: 'commodore-64',
   39: 'game-boy-color',
   41: 'nintendo-3ds',
+  45: 'virtual-boy',
   46: 'playstation-4',
   47: 'xbox-one',
   97: 'nintendo-switch',
@@ -68,6 +69,7 @@ export const PLATFORM_MAPPINGS: Record<number, string> = {
   38: 'Commodore 64',
   39: 'Game Boy Color',
   41: 'Nintendo 3DS',
+  45: 'Virtual Boy',
   46: 'PlayStation 4',
   47: 'Xbox One',
   97: 'Nintendo Switch',
@@ -164,6 +166,7 @@ export function getPlatformIcon(platformId: number | null): string {
     38: '/icons/c64.svg', // C64
     39: '/icons/gbc.svg', // GBC
     41: '/icons/3ds.svg', // 3DS
+    45: '/icons/virtualboy.svg', // Virtual Boy
     46: '/icons/ps4.svg', // PS4
     47: '/icons/xbox-one.svg', // Xbox One
     97: '/icons/switch.svg', // Switch

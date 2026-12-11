@@ -21,7 +21,7 @@ or a clone of GAMEYE's cover-first viewer.
 
 - Use sourced platform logos, not hand-drawn console approximations. The prior
   24px hardware outlines collapsed distinct platforms into similar shapes.
-- `src/assets/platforms/` holds 35 source SVGs, a generic question mark, an
+- `src/assets/platforms/` holds 36 source SVGs, a generic question mark, an
   explicit import map, source URLs/hashes, and third-party notices. SVG is the
   delivery format; the geometry comes from established artwork. Preserve it.
 - Review the actual image when selecting an upstream variant. Dan Patrick's

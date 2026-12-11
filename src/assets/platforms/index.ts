@@ -28,13 +28,14 @@ import logo25 from './saturn.svg';
 import logo26 from './snes.svg';
 import logo27 from './switch.svg';
 import logo28 from './switch2.svg';
-import logo29 from './vita.svg';
-import logo30 from './wii.svg';
-import logo31 from './wiiu.svg';
-import logo32 from './xbox-one.svg';
-import logo33 from './xbox-series.svg';
-import logo34 from './xbox.svg';
-import logo35 from './xbox360.svg';
+import logo29 from './virtualboy.svg';
+import logo30 from './vita.svg';
+import logo31 from './wii.svg';
+import logo32 from './wiiu.svg';
+import logo33 from './xbox-one.svg';
+import logo34 from './xbox-series.svg';
+import logo35 from './xbox.svg';
+import logo36 from './xbox360.svg';
 
 export const PLATFORM_LOGOS: Record<string, string> = {
   '32x.svg': logo0,
@@ -66,11 +67,12 @@ export const PLATFORM_LOGOS: Record<string, string> = {
   'snes.svg': logo26,
   'switch.svg': logo27,
   'switch2.svg': logo28,
-  'vita.svg': logo29,
-  'wii.svg': logo30,
-  'wiiu.svg': logo31,
-  'xbox-one.svg': logo32,
-  'xbox-series.svg': logo33,
-  'xbox.svg': logo34,
-  'xbox360.svg': logo35,
+  'virtualboy.svg': logo29,
+  'vita.svg': logo30,
+  'wii.svg': logo31,
+  'wiiu.svg': logo32,
+  'xbox-one.svg': logo33,
+  'xbox-series.svg': logo34,
+  'xbox.svg': logo35,
+  'xbox360.svg': logo36,
 };
