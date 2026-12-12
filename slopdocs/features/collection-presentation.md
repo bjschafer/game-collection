@@ -1,47 +1,69 @@
 # Collection presentation
 
-Decision: present the site as a personal archive, not a generic dark dashboard
-or a clone of GAMEYE's cover-first viewer.
+Decision: the site is a shelf. Games stand on planks either face-out (box art)
+or spine-out (vertical spines in case colours), grouped by platform behind
+bookends. Hardware pages are face-out only.
 
-- Shared typography, color, navigation, filters, stats, and cards live in
-  `src/pages/styles.ts` and `src/pages/common.ts`. The home page uses the same
-  system; do not restore a second copy of the CSS in `src/index.ts`.
-- The visual system is warm paper, dark ink, restrained rust accent, serif
-  display type, square rules, and dense catalog cards. Avoid neon gradients,
-  glow effects, emoji feature icons, and decorative hover motion.
-- Collection controls are consistent across shelves: search, optional platform
-  filter, and title/date/platform sort. Stats describe the current result set.
-- API-derived strings are HTML escaped before rendering. Keep that invariant for
-  any new metadata added to cards.
-- Cover art remains out of the primary browse path. The prior per-item GAMEYE
-  lookup was disabled because it was rate-limited and would turn one page load
-  into hundreds of upstream calls. Add covers only with a bulk/cache strategy.
+## How we got here (2026-12-11)
+
+- Gradient/glass design, then "warm paper + serif" archive design: both read as
+  LLM defaults to the owner. Rejected.
+- Prototyped three directions with real data: A shelf of spines, B dense
+  ledger table, C cover wall. Owner picked A+C, rejected B (spreadsheet).
+- First synthesis had horizontal spines, cropped covers (object-fit: cover on a
+  fixed 5:7 box) and loud generated placeholders. Feedback: spines should be
+  vertical like books, crops and placeholders were jarring. Current design is
+  the second iteration. Don't reintroduce fixed-aspect cropping or bold
+  placeholder cases.
+
+## Layout invariants (`src/pages/layout.ts`, `src/pages/shelf.ts`)
+
+- Server-rendered. Pages query D1 directly (`listItems`) and emit every item
+  once; the same `.item` element renders as a cover (`.face`), a spine
+  (`.spine`) or a shelf tag (`.tag`) depending on `html[data-view]` and the
+  `.can-spine` class on the shelf. No client-side templating.
+- Planks are a `repeating-linear-gradient` with period `--row`; every item and
+  bookend is exactly `--row` tall and bottom-aligned, so items sit on planks.
+  Anything added to the shelf flow must also be one row tall, or planks drift.
+- `--s` scales everything (1 desktop, .72 under 760px).
+- Package proportions come from `getPackaging()` in `src/utils/platforms.ts`:
+  colour plus real height/thickness in mm. Face height = height x 1.05px; spine
+  width = 16px + thickness x .8px (real thickness is too thin for text).
+  Hardware ignores packaging height and uses 150mm for all items.
+- Box art keeps its own aspect ratio (height fixed, width auto). Wide SNES/N64
+  boxes are wide on purpose.
+- Spine colour = case colour mixed ~26% into charcoal, cap ~75%. Mixing keeps
+  29 platform colours from clashing; text is always light.
+- Platform logos only appear on light "label" tiles (`--label`) so black and
+  coloured wordmarks both read on the dark page. White-silhouette filters were
+  tried and break filled logos (Switch became a white square).
+- Spine view is a view toggle, persisted in `localStorage.view` and `?view=`;
+  an inline head script applies it before first paint.
+- Client state (q, platform, sort, view) mirrors into the query string.
+  Games default to platform order (bookends visible); hardware defaults to
+  title order because most hardware platforms have one or two items.
+- The detail `<dialog>` is filled with `textContent`; JSON for it is embedded
+  with `<` escaped. Server HTML goes through `escapeHtml`. Keep both.
+- Font: Archivo variable (wdth 62-125, wght 400-800), latin subset,
+  self-hosted at `/fonts/archivo.woff2` (OFL, `src/assets/fonts/OFL.txt`).
+
+## Cover art
+
+- Stored in R2 bucket `game-collection-covers` as `covers/<item_id>` (GAMEYE
+  "large" thumbnail, ~1024px webp). Bucket is declared in the owner's
+  tf/cloudflare repo.
+- `/covers/:itemId?w=320|480&v=<checked_at>` resizes through the Images
+  binding and caches with the Cache API, immutable. Only the two widths are
+  accepted so query strings can't mint transformations.
+- Chosen over hosted Cloudflare Images: wrangler's OAuth has no Images scope,
+  so uploads would need an API token in the import environment; the R2 +
+  binding route needs no secrets and still gets Images resizing.
+- Covers are filled by the importer (see `gameye-import.md`); the browser
+  never calls GAMEYE. Items without art render a quiet blank case.
 
 ## Platform artwork
 
-- Use sourced platform logos, not hand-drawn console approximations. The prior
-  24px hardware outlines collapsed distinct platforms into similar shapes.
-- `src/assets/platforms/` holds 36 source SVGs, a generic question mark, an
-  explicit import map, source URLs/hashes, and third-party notices. SVG is the
-  delivery format; the geometry comes from established artwork. Preserve it.
-- Review the actual image when selecting an upstream variant. Dan Patrick's
-  `Nintendo DS-01`, `Nintendo 3DS-01`, and `Sony Playstation 4-01` filenames
-  actually show DS Lite, New 3DS XL, and PS4 Pro. Current choices show the base
-  platforms. PS2 uses its blue PS2 mark; PS3 uses its readable PS3 mark.
-- Wrangler imports SVG files as Text modules (`wrangler.toml`, `assets.d.ts`).
-  `/icons/:filename` serves these local assets with SVG MIME and a one-day
-  cache. API URLs use `?v=4` to bypass earlier year-long immutable icon caches.
-  Old `.png` URL aliases still return an image with the correct SVG MIME.
-- Card headers give the logos a 120x48 contained area, right aligned beside
-  the item index. Do not squeeze wide wordmarks back into square 24px slots
-  or recolor them to match the rust accent. Keep the visible platform name in
-  the metadata; it also makes unlisted platforms and failed images readable.
-  Names wrap instead of being ellipsized. Logo alt text is empty because the
-  same platform is already named in the card.
-- Visual verification used one fixture per mapped platform plus an unknown
-  platform on games, consoles, and accessories at 1440, 390, and 320px. All
-  artwork decoded, with no page overflow or clipped platform names. Search
-  was exercised. Live collection API requests returned 403, so no claim of
-  live-data validation. Typecheck, changed-file lint, and Worker dry-run build
-  passed; repository lint still has six pre-existing no-explicit-any errors
-  in cloudflare-images.ts, gameye.ts, and router.ts.
+- `src/assets/platforms/` holds sourced SVG logos with provenance in
+  `sources.json`/`NOTICE.md`. Review the actual image when choosing a variant;
+  several upstream filenames show the wrong model (DS Lite, New 3DS XL, PS4
+  Pro). `/icons/:filename` serves them; `?v=4` busts old immutable caches.

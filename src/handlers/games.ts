@@ -6,209 +6,95 @@ import {
   getAllPlatforms,
 } from '../utils/platforms';
 import { getCountryName, getCountryFlag } from '../utils/countries';
-import { getGameyeItem } from '../utils/gameye';
 import { getVgpcUrl } from '../utils/vgpc';
 
-export async function getGames(env: Environment): Promise<Response> {
-  try {
-    const result = await env.DB.prepare(
-      'SELECT * FROM ownership WHERE category_id = 0 ORDER BY title ASC',
-    ).all<OwnershipRecord>();
+export type Category = 'games' | 'consoles' | 'accessories';
 
-    const gamesWithPlatforms: OwnershipRecordWithPlatform[] = result.results.map((game) => ({
-      ...game,
-      platform_name: getPlatformName(game.platform_id),
-      platform_name_short: getShortPlatformName(game.platform_id),
-      platform_icon: getPlatformIcon(game.platform_id),
-      country_name: getCountryName(game.country_id),
-      country_flag: getCountryFlag(game.country_id),
-      vgpc_url: getVgpcUrl(game.title, game.platform_id),
-    }));
+const CATEGORY_IDS: Record<Category, string> = {
+  games: '0',
+  consoles: '1',
+  accessories: '2, 5',
+};
 
-    return new Response(JSON.stringify(gamesWithPlatforms), {
-      headers: { 'Content-Type': 'application/json' },
-    });
-  } catch (error) {
-    console.error('Database error:', error);
-    return new Response(
-      JSON.stringify({
-        error: 'Failed to fetch games',
-        details: error instanceof Error ? error.message : 'Unknown error',
-      }),
-      {
-        status: 500,
-        headers: { 'Content-Type': 'application/json' },
-      },
-    );
-  }
+interface OwnershipRowWithCover extends OwnershipRecord {
+  cover_width: number | null;
+  cover_height: number | null;
+  cover_checked_at: number | null;
 }
 
-export async function getConsoles(env: Environment): Promise<Response> {
-  try {
-    const result = await env.DB.prepare(
-      'SELECT * FROM ownership WHERE category_id = 1 ORDER BY title ASC',
-    ).all<OwnershipRecord>();
+// `covers` is maintained by the import script and survives collection re-imports.
+const SELECT_WITH_COVER = `
+  SELECT o.*, c.width AS cover_width, c.height AS cover_height, c.checked_at AS cover_checked_at
+  FROM ownership o LEFT JOIN covers c ON c.item_id = o.item_id`;
 
-    const consolesWithPlatforms: OwnershipRecordWithPlatform[] = result.results.map((console) => ({
-      ...console,
-      platform_name: getPlatformName(console.platform_id),
-      platform_name_short: getShortPlatformName(console.platform_id),
-      platform_icon: getPlatformIcon(console.platform_id),
-      country_name: getCountryName(console.country_id),
-      country_flag: getCountryFlag(console.country_id),
-      vgpc_url: getVgpcUrl(console.title, console.platform_id),
-    }));
-
-    return new Response(JSON.stringify(consolesWithPlatforms), {
-      headers: { 'Content-Type': 'application/json' },
-    });
-  } catch (error) {
-    console.error('Database error:', error);
-    return new Response(
-      JSON.stringify({
-        error: 'Failed to fetch consoles',
-        details: error instanceof Error ? error.message : 'Unknown error',
-      }),
-      {
-        status: 500,
-        headers: { 'Content-Type': 'application/json' },
-      },
-    );
-  }
+function withPlatform(row: OwnershipRowWithCover): OwnershipRecordWithPlatform {
+  const { cover_checked_at, ...record } = row;
+  return {
+    ...record,
+    platform_name: getPlatformName(row.platform_id),
+    platform_name_short: getShortPlatformName(row.platform_id),
+    platform_icon: getPlatformIcon(row.platform_id),
+    country_name: getCountryName(row.country_id),
+    country_flag: getCountryFlag(row.country_id),
+    vgpc_url: getVgpcUrl(row.title, row.platform_id),
+    // checked_at changes whenever the import re-uploads, so it busts the immutable cover cache.
+    cover_url: row.cover_width ? `/covers/${row.item_id}?v=${cover_checked_at}` : null,
+  };
 }
 
-export async function getAccessories(env: Environment): Promise<Response> {
+export async function listItems(
+  env: Environment,
+  category: Category,
+): Promise<OwnershipRecordWithPlatform[]> {
+  const result = await env.DB.prepare(
+    `${SELECT_WITH_COVER} WHERE o.category_id IN (${CATEGORY_IDS[category]}) ORDER BY o.title ASC`,
+  ).all<OwnershipRowWithCover>();
+  return result.results.map(withPlatform);
+}
+
+export async function countItems(env: Environment): Promise<Record<Category, number>> {
+  const row = await env.DB.prepare(
+    `SELECT SUM(category_id = 0) AS games, SUM(category_id = 1) AS consoles,
+      SUM(category_id IN (2, 5)) AS accessories FROM ownership`,
+  ).first<Record<Category, number | null>>();
+  return {
+    games: row?.games ?? 0,
+    consoles: row?.consoles ?? 0,
+    accessories: row?.accessories ?? 0,
+  };
+}
+
+function jsonError(message: string, error: unknown, status = 500): Response {
+  console.error(message, error);
+  return Response.json(
+    { error: message, details: error instanceof Error ? error.message : 'Unknown error' },
+    { status },
+  );
+}
+
+export async function getCategory(env: Environment, category: Category): Promise<Response> {
   try {
-    const result = await env.DB.prepare(
-      'SELECT * FROM ownership WHERE category_id IN (2, 5) ORDER BY title ASC',
-    ).all<OwnershipRecord>();
-
-    const accessoriesWithPlatforms: OwnershipRecordWithPlatform[] = result.results.map(
-      (accessory) => ({
-        ...accessory,
-        platform_name: getPlatformName(accessory.platform_id),
-        platform_name_short: getShortPlatformName(accessory.platform_id),
-        platform_icon: getPlatformIcon(accessory.platform_id),
-        country_name: getCountryName(accessory.country_id),
-        country_flag: getCountryFlag(accessory.country_id),
-        vgpc_url: getVgpcUrl(accessory.title, accessory.platform_id),
-      }),
-    );
-
-    return new Response(JSON.stringify(accessoriesWithPlatforms), {
-      headers: { 'Content-Type': 'application/json' },
-    });
+    return Response.json(await listItems(env, category));
   } catch (error) {
-    console.error('Database error:', error);
-    return new Response(
-      JSON.stringify({
-        error: 'Failed to fetch accessories',
-        details: error instanceof Error ? error.message : 'Unknown error',
-      }),
-      {
-        status: 500,
-        headers: { 'Content-Type': 'application/json' },
-      },
-    );
+    return jsonError(`Failed to fetch ${category}`, error);
   }
 }
 
 export async function getGameById(env: Environment, id: string): Promise<Response> {
   try {
-    const result = await env.DB.prepare('SELECT * FROM ownership WHERE id = ?')
+    const result = await env.DB.prepare(`${SELECT_WITH_COVER} WHERE o.id = ?`)
       .bind(id)
-      .first<OwnershipRecord>();
+      .first<OwnershipRowWithCover>();
 
     if (!result) {
-      return new Response(JSON.stringify({ error: 'Item not found' }), {
-        status: 404,
-        headers: { 'Content-Type': 'application/json' },
-      });
+      return Response.json({ error: 'Item not found' }, { status: 404 });
     }
-
-    const itemWithPlatform: OwnershipRecordWithPlatform = {
-      ...result,
-      platform_name: getPlatformName(result.platform_id),
-      platform_name_short: getShortPlatformName(result.platform_id),
-      platform_icon: getPlatformIcon(result.platform_id),
-      country_name: getCountryName(result.country_id),
-      country_flag: getCountryFlag(result.country_id),
-      vgpc_url: getVgpcUrl(result.title, result.platform_id),
-    };
-
-    return new Response(JSON.stringify(itemWithPlatform), {
-      headers: { 'Content-Type': 'application/json' },
-    });
+    return Response.json(withPlatform(result));
   } catch (error) {
-    console.error('Database error:', error);
-    return new Response(
-      JSON.stringify({
-        error: 'Failed to fetch item',
-        details: error instanceof Error ? error.message : 'Unknown error',
-      }),
-      {
-        status: 500,
-        headers: { 'Content-Type': 'application/json' },
-      },
-    );
+    return jsonError('Failed to fetch item', error);
   }
 }
 
 export async function getPlatforms(): Promise<Response> {
-  try {
-    const platforms = getAllPlatforms();
-
-    return new Response(JSON.stringify(platforms), {
-      headers: { 'Content-Type': 'application/json' },
-    });
-  } catch (error) {
-    console.error('Error fetching platforms:', error);
-    return new Response(
-      JSON.stringify({
-        error: 'Failed to fetch platforms',
-        details: error instanceof Error ? error.message : 'Unknown error',
-      }),
-      {
-        status: 500,
-        headers: { 'Content-Type': 'application/json' },
-      },
-    );
-  }
-}
-
-export async function getGameyeItemData(env: Environment, itemId: string): Promise<Response> {
-  try {
-    const itemIdNum = parseInt(itemId, 10);
-    if (isNaN(itemIdNum)) {
-      return new Response(JSON.stringify({ error: 'Invalid item ID' }), {
-        status: 400,
-        headers: { 'Content-Type': 'application/json' },
-      });
-    }
-
-    const gameyeData = await getGameyeItem(env, itemIdNum);
-
-    if (!gameyeData) {
-      return new Response(JSON.stringify({ error: 'Item not found in GAMEYE' }), {
-        status: 404,
-        headers: { 'Content-Type': 'application/json' },
-      });
-    }
-
-    return new Response(JSON.stringify(gameyeData), {
-      headers: { 'Content-Type': 'application/json' },
-    });
-  } catch (error) {
-    console.error('Error fetching GAMEYE item:', error);
-    return new Response(
-      JSON.stringify({
-        error: 'Failed to fetch GAMEYE item',
-        details: error instanceof Error ? error.message : 'Unknown error',
-      }),
-      {
-        status: 500,
-        headers: { 'Content-Type': 'application/json' },
-      },
-    );
-  }
+  return Response.json(getAllPlatforms());
 }

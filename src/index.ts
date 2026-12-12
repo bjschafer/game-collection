@@ -1,16 +1,8 @@
-import {
-  getAccessories,
-  getConsoles,
-  getGameById,
-  getGames,
-  getGameyeItemData,
-  getPlatforms,
-} from './handlers/games';
+import { getCover } from './handlers/covers';
+import { getArchivo } from './handlers/fonts';
+import { getCategory, getGameById, getPlatforms } from './handlers/games';
 import { getIcon } from './handlers/icons';
-import { getImageProxy } from './handlers/images';
-import { getAccessoriesPage } from './pages/accessories';
-import { getConsolesPage } from './pages/consoles';
-import { getGamesPage } from './pages/games';
+import { getCollectionPage } from './pages/collection';
 import { getHomePage } from './pages/home';
 import { Environment } from './types/database';
 import { Router } from './utils/router';
@@ -19,9 +11,13 @@ const router = new Router();
 const html = (body: string) =>
   new Response(body, { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
 
-router.get('/api/games', async (_request: Request, env: Environment) => getGames(env));
-router.get('/api/consoles', async (_request: Request, env: Environment) => getConsoles(env));
-router.get('/api/accessories', async (_request: Request, env: Environment) => getAccessories(env));
+router.get('/api/games', async (_request: Request, env: Environment) => getCategory(env, 'games'));
+router.get('/api/consoles', async (_request: Request, env: Environment) =>
+  getCategory(env, 'consoles'),
+);
+router.get('/api/accessories', async (_request: Request, env: Environment) =>
+  getCategory(env, 'accessories'),
+);
 
 router.get(
   '/api/games/:id',
@@ -32,13 +28,9 @@ router.get(
 router.get('/api/platforms', async () => getPlatforms());
 
 router.get(
-  '/api/gameye/:itemId',
-  async (_request: Request, env: Environment, params: Record<string, string>) =>
-    getGameyeItemData(env, params.itemId),
-);
-
-router.get('/api/image-proxy', async (request: Request, env: Environment) =>
-  getImageProxy(request, env),
+  '/covers/:itemId',
+  async (request: Request, env: Environment, params: Record<string, string>) =>
+    getCover(request, env, params.itemId),
 );
 
 router.get(
@@ -47,10 +39,18 @@ router.get(
     getIcon(params.filename),
 );
 
-router.get('/games', async () => html(getGamesPage()));
-router.get('/consoles', async () => html(getConsolesPage()));
-router.get('/accessories', async () => html(getAccessoriesPage()));
-router.get('/', async () => html(getHomePage()));
+router.get('/fonts/archivo.woff2', async () => getArchivo());
+
+router.get('/games', async (_request: Request, env: Environment) =>
+  html(await getCollectionPage(env, 'games')),
+);
+router.get('/consoles', async (_request: Request, env: Environment) =>
+  html(await getCollectionPage(env, 'consoles')),
+);
+router.get('/accessories', async (_request: Request, env: Environment) =>
+  html(await getCollectionPage(env, 'accessories')),
+);
+router.get('/', async (_request: Request, env: Environment) => html(await getHomePage(env)));
 
 export default {
   async fetch(request: Request, env: Environment): Promise<Response> {

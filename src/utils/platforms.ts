@@ -178,3 +178,56 @@ export function getPlatformIcon(platformId: number | null): string {
 
   return `${iconUrls[platformId] || '/icons/generic.svg'}?v=4`;
 }
+
+export interface Packaging {
+  /** Retail case or box colour, used for spines and placeholder cases. */
+  color: string;
+  /** Height and thickness in millimetres of the package standing on a shelf. */
+  height: number;
+  thickness: number;
+}
+
+const DVD_CASE = { height: 190, thickness: 14 };
+const BLU_RAY_CASE = { height: 171, thickness: 12 };
+const CART_BOX = { height: 185, thickness: 37 };
+const POCKET_BOX = { height: 125, thickness: 28 };
+
+const PACKAGING: Record<number, Packaging> = {
+  2: { color: '#6a5acd', ...DVD_CASE },
+  3: { color: '#3a8a3a', ...CART_BOX },
+  4: { color: '#8bac0f', ...POCKET_BOX },
+  5: { color: '#4a3f8f', ...POCKET_BOX },
+  6: { color: '#7b5ea7', ...CART_BOX },
+  7: { color: '#c8102e', ...CART_BOX },
+  8: { color: '#b8b8b8', height: 125, thickness: 14 },
+  9: { color: '#d8d8d8', ...DVD_CASE },
+  10: { color: '#9a9a9a', height: 142, thickness: 10 },
+  11: { color: '#2b4fa8', ...DVD_CASE },
+  12: { color: '#8a8a8a', ...BLU_RAY_CASE },
+  13: { color: '#8a8a8a', height: 175, thickness: 14 },
+  14: { color: '#4f9a3a', ...DVD_CASE },
+  15: { color: '#5ca11a', ...DVD_CASE },
+  16: { color: '#e86a1c', height: 142, thickness: 10 },
+  17: { color: '#5a5a8a', height: 190, thickness: 18 },
+  18: { color: '#c8102e', height: 190, thickness: 25 },
+  19: { color: '#5a5a5a', height: 140, thickness: 28 },
+  21: { color: '#b5651d', height: 165, thickness: 38 },
+  32: { color: '#d4a017', height: 190, thickness: 28 },
+  36: { color: '#0098c8', ...DVD_CASE },
+  37: { color: '#1f3f8f', height: 135, thickness: 10 },
+  39: { color: '#6b5fa8', ...POCKET_BOX },
+  41: { color: '#d4001f', height: 125, thickness: 14 },
+  45: { color: '#e3000f', height: 180, thickness: 40 },
+  46: { color: '#1f4fbf', ...BLU_RAY_CASE },
+  47: { color: '#107c10', ...DVD_CASE },
+  97: { color: '#e60012', height: 170, thickness: 11 },
+  105: { color: '#d8d8d8', ...BLU_RAY_CASE },
+  106: { color: '#107c10', ...DVD_CASE },
+  178: { color: '#e60012', height: 170, thickness: 12 },
+};
+
+const DEFAULT_PACKAGING: Packaging = { color: '#777777', height: 180, thickness: 14 };
+
+export function getPackaging(platformId: number | null): Packaging {
+  return (platformId !== null && PACKAGING[platformId]) || DEFAULT_PACKAGING;
+}

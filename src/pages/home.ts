@@ -1,65 +1,45 @@
-import { getNavigation } from './common';
-import { getSharedStyles } from './styles';
+import { Category, listItems } from '../handlers/games';
+import type { Environment } from '../types/database';
+import { escapeHtml, renderDocument } from './layout';
+import { renderItem } from './shelf';
 
-export function getHomePage(): string {
-  return `
-    <!DOCTYPE html>
-    <html lang="en">
-    <head>
-      <meta charset="UTF-8">
-      <meta name="viewport" content="width=device-width, initial-scale=1.0">
-      <meta name="description" content="Braxton's personal collection of video games, consoles, and accessories.">
-      <title>Braxton's Game Collection</title>
-      ${getSharedStyles()}
-    </head>
-    <body>
-      ${getNavigation('home')}
-      <main class="container home-hero">
-        <section class="page-intro">
-          <div>
-            <p class="eyebrow">Braxton's game collection</p>
-            <h2 class="page-title">The collection.</h2>
-          </div>
-          <p class="page-description">The games and hardware I own, organized by type and platform. Collection data comes from GAMEYE.</p>
-        </section>
+const RECENT_COUNT = 16;
 
-        <div class="home-sections">
-          <a href="/games" class="section-card">
-            <span class="section-number">01 / Games</span>
-            <h2>Games</h2>
-            <p>Every game in the collection, with platform, region, condition, and notes.</p>
-            <span class="section-count" data-count-endpoint="/api/games">View games →</span>
-          </a>
-          <a href="/consoles" class="section-card">
-            <span class="section-number">02 / Consoles</span>
-            <h2>Consoles</h2>
-            <p>Home consoles, handhelds, and other game systems.</p>
-            <span class="section-count" data-count-endpoint="/api/consoles">View consoles →</span>
-          </a>
-          <a href="/accessories" class="section-card">
-            <span class="section-number">03 / Accessories</span>
-            <h2>Accessories</h2>
-            <p>Controllers, adapters, cables, and other accessories.</p>
-            <span class="section-count" data-count-endpoint="/api/accessories">View accessories →</span>
-          </a>
-        </div>
+const SECTIONS: Array<[Category, string]> = [
+  ['games', 'Games'],
+  ['consoles', 'Consoles'],
+  ['accessories', 'Accessories'],
+];
 
-        <footer class="site-footer">
-          <span>Collection data exported from GAMEYE.</span>
-          <a href="https://github.com/bjschafer/game-collection" target="_blank" rel="noopener noreferrer">Source on GitHub ↗</a>
-        </footer>
-      </main>
-      <script>
-        document.querySelectorAll('[data-count-endpoint]').forEach(async element => {
-          try {
-            const response = await fetch(element.dataset.countEndpoint);
-            if (!response.ok) return;
-            const items = await response.json();
-            element.textContent = items.length + ' items · View →';
-          } catch { /* The navigation remains useful without counts. */ }
-        });
-      </script>
-    </body>
-    </html>
-  `;
+export async function getHomePage(env: Environment): Promise<string> {
+  const lists = await Promise.all(SECTIONS.map(([category]) => listItems(env, category)));
+  const counts = {
+    games: lists[0].length,
+    consoles: lists[1].length,
+    accessories: lists[2].length,
+  };
+
+  const sections = SECTIONS.map(([category, label], i) => {
+    const recent = lists[i].sort((a, b) => b.created_at - a.created_at).slice(0, RECENT_COUNT);
+    const shelf = recent
+      .map((item) =>
+        renderItem(item, {
+          href: `/${category}?q=${encodeURIComponent(item.title)}`,
+          hardware: category !== 'games',
+        }),
+      )
+      .join('');
+    return `<section aria-labelledby="home-${category}">
+<div class="home-head"><h2 id="home-${category}">${label}</h2><span>${counts[category]}</span><a href="/${category}">Whole shelf →</a></div>
+<div class="shelf row${category === 'games' ? '' : ' hardware'}">${shelf}</div>
+</section>`;
+  }).join('');
+
+  const total = `${counts.games} games, ${counts.consoles} consoles and ${counts.accessories} accessories`;
+  return renderDocument({
+    title: "Braxton's Shelf",
+    description: `Braxton's game collection: ${total}.`,
+    counts,
+    body: `<main><p class="intro">${escapeHtml(total)}, most recent additions first.</p>${sections}</main>`,
+  });
 }

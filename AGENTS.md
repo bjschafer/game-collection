@@ -92,19 +92,18 @@ Key development notes:
 
 ## Frontend Pages
 
-The application includes user-friendly web pages for browsing collections:
+Pages are server-rendered by the Worker (`src/pages/`) and styled as a shelf:
 
-- `/` - Homepage with navigation and overview
-- `/games` - Games collection page with filtering and statistics
-- `/consoles` - Consoles collection page with details
-- `/accessories` - Accessories collection page with details
+- `/` - The most recent additions in each category, one shelf row each
+- `/games` - Every game, face-out (box art) or spine-out, grouped by platform
+- `/consoles` - Consoles, face-out
+- `/accessories` - Accessories, face-out
 
-Each collection page features:
-- Collection statistics (total items, total value, quality metrics)
-- Grid layout of item cards with detailed information
-- Quality indicators (color-coded dots)
-- Price formatting and notes display
-- Responsive design for mobile devices
+Each collection page has search, platform chips, sort (platform, title, recently
+added) and a detail dialog with region, condition, notes and a price guide link.
+Cover art lives in the `game-collection-covers` R2 bucket, filled by the import
+script and served resized from `/covers/:itemId`. Design decisions and invariants:
+`slopdocs/features/collection-presentation.md`.
 
 ## Key Data Points
 

@@ -29,6 +29,14 @@ as one GAMEYE snapshot, so edits and deletions are reflected instead of being
 silently skipped. Use `--prepare-only` to validate an export and write the D1 SQL
 without applying it.
 
+Every applied import also fetches cover art for items that don't have it yet and
+stores it in the `game-collection-covers` R2 bucket. GAMEYE rate-limits its API, so
+a big first sync may stop early; finish it later without re-importing:
+
+```bash
+npm run import:gameye -- --covers-only --remote
+```
+
 ## Note
 
 I'm not a web dev, so pretty much all of the web-ish bits were written by AI.

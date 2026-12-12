@@ -27,6 +27,10 @@ export interface OwnershipRecordWithPlatform extends OwnershipRecord {
   country_name: string;
   country_flag: string;
   vgpc_url: string | null;
+  /** Null when the import found no GAMEYE art for this item. */
+  cover_url: string | null;
+  cover_width: number | null;
+  cover_height: number | null;
 }
 
 export interface BacklogRecord {
@@ -60,7 +64,6 @@ export interface Tag {
 
 export interface Environment {
   DB: D1Database;
-  GAMEYE_CACHE: KVNamespace;
-  CLOUDFLARE_IMAGES_TOKEN?: string;
-  CLOUDFLARE_ACCOUNT_ID?: string;
+  COVERS: R2Bucket;
+  IMAGES: ImagesBinding;
 }
